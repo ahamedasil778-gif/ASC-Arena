@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic Tac Toe Deluxe — Ahamed Asil</title>
+<style>
+  :root{
+    --bg1: linear-gradient(135deg,#00aaff,#ff00cc);
+    --card: rgba(255,255,255,0.04);
+    --muted: rgba(255,255,255,0.85);
+    --accent: #fff;
+    --cell-size: 76px;
+  }
+  html,body{height:100%; margin:0; font-family: "Poppins", system-ui, -apple-system, 'Segoe UI', Roboto, Arial;}
+  body{
+    background:var(--bg1);
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; overflow:hidden;
+  }
+  .wrap{width:100%; max-width:980px; padding:28px; position:relative; min-height:88vh;}
+  .page{display:none}
+  .page.active{display:block}
+  .intro{display:flex; gap:28px; align-items:center; justify-content:space-between; background:var(--card); padding:28px; border-radius:14px; box-shadow: 0 12px 40px rgba(2,6,23,0.45);}
+  .intro-left{max-width:52%}
+  .logo{width:160px; border-radius:14px; box-shadow:0 6px 24px rgba(0,0,0,0.25); display:block; margin-bottom:14px}
+  h1{font-size:42px; margin:0 0 8px}
+  .byline{display:inline-block; padding:8px 12px; background:rgba(255,255,255,0.03); border-radius:999px; color:var(--muted); font-weight:600}
+  .intro-right{width:360px; background:rgba(255,255,255,0.02); padding:18px; border-radius:12px}
+  label{display:block; margin:10px 0 6px; color:var(--muted); font-size:14px}
+  select, input[type="number"]{width:100%; padding:10px 12px; border-radius:8px; border:0; outline:0; font-size:15px}
+  .row{display:flex; gap:10px; align-items:center}
+  .btn{padding:10px 14px; border-radius:10px; cursor:pointer; border:0; background:#fff; color:#111; font-weight:700}
+  .btn.ghost{background:transparent; color:#fff; border:1px solid rgba(255,255,255,0.06)}
+  .small{font-size:13px; padding:8px 10px}
+  .game-panel{display:flex; gap:20px; align-items:flex-start; justify-content:center; margin-top:18px}
+  .left-panel{width:460px; background:var(--card); padding:18px; border-radius:12px}
+  .right-panel{width:320px; background:var(--card); padding:18px; border-radius:12px}
+  .score{font-size:18px; font-weight:700; margin-bottom:8px}
+  .meta{color:var(--muted); font-size:14px; margin-bottom:12px}
+  .board{display:grid; gap:10px; justify-content:center; align-items:center; transition:all .32s ease}
+  .cell{width:var(--cell-size); height:var(--cell-size); display:flex; align-items:center; justify-content:center; background:#fff; color:#111; font-size:36px; border-radius:10px; cursor:pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.18); user-select:none; transition:transform .12s}
+  .cell:hover{transform:translateY(-6px)}
+  .controls{display:flex; gap:8px; flex-wrap:wrap}
+  .status{margin-top:10px; color:var(--muted)}
+  .timerBar{height:8px; background:rgba(255,255,255,0.06); border-radius:999px; overflow:hidden; margin-top:8px}
+  .timerFill{height:100%; width:100%; background:linear-gradient(90deg,#fff,#ffd76b); transition:width 0.25s linear}
+  #confCanvas{position:fixed; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:600;}
+  .musicToggle{position:fixed; top:16px; right:16px; z-index:700}
+  .musicToggle button{padding:8px 10px; border-radius:10px; border:0; cursor:pointer; background:#fff; color:#111; font-weight:700}
+  footer{position:fixed; left:20px; bottom:12px; color:rgba(255,255,255,0.9); font-size:13px}
+  .contact{position:fixed; right:20px; bottom:12px; color:rgba(255,255,255,0.95); font-size:13px}
+  .endCard{background:var(--card); padding:20px; border-radius:12px; text-align:center}
+  .aiMsg{color:var(--muted); margin:10px 0 16px}
+  @media (max-width:920px){
+    .intro{flex-direction:column; align-items:center}
+    .intro-left{max-width:100%}
+    .game-panel{flex-direction:column; align-items:center}
+    .left-panel,.right-panel{width:100%}
+    :root{--cell-size:64px}
+  }
+</style>
+</head>
+<body>
+<canvas id="confCanvas"></canvas>
+<!-- music toggle -->
+<div class="musicToggle">
+  <button id="muteBtn">🔊 Music</button>
+</div>
+<div class="wrap">
+  <!-- PAGE 1: Intro -->
+  <section id="pageIntro" class="page active">
+    <div class="intro">
+      <div class="intro-left">
+        <img src="https://i.postimg.cc/GmxTXfcL/file-00000000dd807207823b7c413d53233d.png" alt="logo" class="logo">
+        <h1>Tic Tac Toe Deluxe</h1>
+        <div class="byline">Made by Ahamed Asil</div>
+        <p style="color:rgba(255,255,255,0.9); margin-top:12px">Play against a strong AI. If a match draws the board expands (3×3 → 4×4 → 5×5 → ...). Timer, sound, confetti and challenges included.</p>
+      </div>
+      <div class="intro-right">
+        <label>Choose starting grid</label>
+        <select id="startSize">
+          <option value="3" selected>3 × 3</option>
+          <option value="4">4 × 4</option>
+          <option value="5">5 × 5</option>
+          <option value="6">6 × 6</option>
+        </select>
+        <label style="margin-top:10px">Timer per move (seconds)</label>
+        <input id="timerInput" type="number" min="3" max="30" value="10">
+        <label style="margin-top:10px">Mode</label>
+        <select id="modeSelect">
+          <option value="player">Player vs AI</option>
+        </select>
+        <div style="height:12px"></div>
+        <div class="row" style="justify-content:space-between; margin-top:8px">
+          <button class="btn" id="startBtn">Start Game</button>
+          <button class="btn ghost small" id="howBtn">How to Play</button>
+        </div>
+        <div style="height:16px"></div>
+        <div style="color:var(--muted); font-size:13px">
+          <div>AI Level: <strong id="levelDisplay">1</strong></div>
+          <div style="margin-top:6px">Challenges: <span id="challengeStatus">None</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- PAGE 2: Game -->
+  <section id="pageGame" class="page">
+    <div class="game-panel">
+      <div class="left-panel">
+        <div class="score">You <span id="playerScore">0</span> — <span id="aiScore">0</span> AI</div>
+        <div class="meta">Grid: <strong id="gridLabel">3 × 3</strong> • Level: <strong id="levelDisplay2">1</strong></div>
+        <div id="boardWrap" style="display:flex; flex-direction:column; align-items:center">
+          <div id="board" class="board" aria-label="tic tac toe board"></div>
+          <div class="timer">
+            ⏱ Time left: <span id="timeLeft">10</span>s
+            <div class="timerBar" style="width:260px; margin:auto;">
+              <div class="timerFill" id="timerFill" style="width:100%"></div>
+            </div>
+          </div>
+          <div class="status" id="statusText">Your turn — you are X</div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="controls">
+          <button class="btn" id="restartBtn">Restart</button>
+          <button class="btn ghost" id="resetScoreBtn">Reset Score</button>
+          <button class="btn ghost" id="swapBtn">Play as O</button>
+          <button class="btn ghost" id="muteBtn2">Mute</button>
+        </div>
+      </div>
+      <aside class="right-panel">
+        <div style="font-weight:700; margin-bottom:8px">Game Info</div>
+        <div style="color:var(--muted); margin-bottom:10px">
+          Choose grid size on the start page. Draws expand the grid by 1. Game resets to 3×3 after any win.
+        </div>
+        <div style="margin-top:12px">
+          <div style="font-weight:700">Challenge Progress</div>
+          <div id="challengeBox" style="margin-top:8px; color:var(--muted)">
+            Win 3 in a row: <span id="c1">0/3</span><br>
+            Draw 3 times: <span id="c2">0/3</span>
+          </div>
+        </div>
+        <div style="height:14px"></div>
+        <div style="font-weight:700">AI Messages</div>
+        <div id="aiMsg" style="color:var(--muted); margin-top:8px">Hello — good luck!</div>
+      </aside>
+    </div>
+  </section>
+  <!-- PAGE 3: End / Result -->
+  <section id="pageEnd" class="page">
+    <div class="endCard">
+      <h2 id="endText">Result</h2>
+      <p class="aiMsg" id="endMessage"></p>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:12px">
+        <button class="btn" id="playAgainBtn">Play Again</button>
+        <button class="btn ghost" id="homeBtn">Home</button>
+      </div>
+    </div>
+  </section>
+  <footer>Made by Ahamed Asil</footer>
+  <div class="contact">Contact: 6369719027</div>
+</div>
+<audio id="sndClick" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_6d06f7d216.mp3?filename=button-click-111856.mp3"></audio>
+<audio id="sndWin" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_8a8f2b8d52.mp3?filename=success-1-6297.mp3"></audio>
+<audio id="music" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_94832b00e2.mp3?filename=relaxing-gaming-loop-11157.mp3" loop></audio>
+<script>
+const pageIntro = document.getElementById('pageIntro');
+const pageGame  = document.getElementById('pageGame');
+const pageEnd   = document.getElementById('pageEnd');
+const startBtn = document.getElementById('startBtn');
+const boardEl = document.getElementById('board');
+const gridLabel = document.getElementById('gridLabel');
+const playerScoreEl = document.getElementById('playerScore');
+const aiScoreEl = document.getElementById('aiScore');
+const statusText = document.getElementById('statusText');
+const timeLeftEl = document.getElementById('timeLeft');
+const timerFill = document.getElementById('timerFill');
+const levelDisplay = document.getElementById('levelDisplay');
+const levelDisplay2 = document.getElementById('levelDisplay2');
+const aiMsgEl = document.getElementById('aiMsg');
+const sndClick = document.getElementById('sndClick');
+const sndWin   = document.getElementById('sndWin');
+const music    = document.getElementById('music');
+const muteBtn  = document.getElementById('muteBtn');
+const muteBtn2 = document.getElementById('muteBtn2');
+const confCanvas = document.getElementById('confCanvas');
+const confCtx = confCanvas.getContext('2d');
+let board = [];
+let size = 3;
+let player = 'X';
+let ai = 'O';
+let current = 'X';
+let playerScore = 0;
+let aiScore = 0;
+let timer = null;
+let moveSeconds = 10;
+let timeLeft = moveSeconds;
+let timerInterval = null;
+let level = 1; // AI level: increases when player wins
+let confettiAnim = null;
+let challenges = { winStreak:0, draws:0 };
+let startSizeSelect = document.getElementById('startSize');
+
+/* initialize canvas size */
+function resizeCanvas(){
+  confCanvas.width = window.innerWidth;
+  confCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  if(id==='intro') pageIntro.classList.add('active');
+  if(id==='game') pageGame.classList.add('active');
+  if(id==='end')  pageEnd.classList.add('active');
+}
+
+/* Play/pause music */
+let muted=false;
+function updateMusic(){
+  if(muted){ music.pause(); muteBtn.textContent='🔇 Muted'; muteBtn2.textContent='🔇 Muted'; }
+  else { music.play().catch(()=>{}); muteBtn.textContent='🔊 Music'; muteBtn2.textContent='🔊 Music'; }
+}
+muteBtn.addEventListener('click', ()=>{ muted=!muted; updateMusic(); });
+muteBtn2.addEventListener('click', ()=>{ muted=!muted; updateMusic(); });
+
+startBtn.addEventListener('click', ()=>{
+  size = parseInt(document.getElementById('startSize').value,10) || 3;
+  moveSeconds = parseInt(document.getElementById('timerInput').value,10) || 10;
+  resetRoundTo(size);
+  showPage('game');
+  updateMusic();
+});
+
+function resetRoundTo(sz){
+  size = sz;
+  board = Array(size*size).fill('');
+  current = 'X';
+  player = 'X';
+  ai = 'O';
+  gridLabel.textContent = `${size} × ${size}`;
+  boardEl.style.gridTemplateColumns = `repeat(${size}, var(--cell-size))`;
+  boardEl.style.gridTemplateRows = `repeat(${size}, var(--cell-size))`;
+  boardEl.innerHTML = '';
+  for(let i=0;i<size*size;i++){
+    const c = document.createElement('div');
+    c.className='cell';
+    c.dataset.i = i;
+    c.addEventListener('click', ()=>onPlayerMove(i));
+    boardEl.appendChild(c);
+  }
+  updateStatus();
+  startTimer();
+  updateMetaDisplays();
+  clearConfetti();
+}
+
+function updateMetaDisplays(){
+  document.getElementById('levelDisplay').textContent = level;
+  document.getElementById('levelDisplay2').textContent = level;
+  playerScoreEl.textContent = playerScore;
+  aiScoreEl.textContent = aiScore;
+  document.getElementById('c1').textContent = `${challenges.winStreak}/3`;
+  document.getElementById('c2').textContent = `${challenges.draws}/3`;
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft = moveSeconds;
+  timeLeftEl.textContent = timeLeft;
+  timerFill.style.width = '100%';
+  const total = moveSeconds;
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    if(timeLeft<0) timeLeft=0;
+    timeLeftEl.textContent = timeLeft;
+    timerFill.style.width = `${(timeLeft/total)*100}%`;
+    if(timeLeft<=0){
+      clearInterval(timerInterval);
+      if(current===player){
+        aiAutoMove();
+      } else {
+        aiMove();
+      }
+    }
+  },1000);
+}
+function stopTimer(){ clearInterval(timerInterval); timerInterval=null; }
+function onPlayerMove(i){
+  if(board[i] !== '' || current !== player) return;
+  sndClick.play().catch(()=>{});
+  board[i] = player;
+  renderBoard();
+  stopTimer();
+  if(checkWin(player)){
+    handleWin('You Win!');
+    return;
+  }
+  if(isDraw()){
+    handleDraw();
+    return;
+  }
+  current = ai;
+  setTimeout(()=>aiMove(), 300);
+}
+function aiAutoMove(){
+  const mv = findMove();
+  if(mv!==-1){
+    board[mv] = ai;
+    renderBoard();
+    if(checkWin(ai)){ handleWin('AI Wins!'); return; }
+    if(isDraw()){ handleDraw(); return; }
+  }
+  current = player;
+  startTimer();
+}
+function aiMove(){
+  const mv = findMove();
+  if(mv!==-1){
+    board[mv]=ai;
+    renderBoard();
+    if(checkWin(ai)){ handleWin('AI Wins!'); return; }
+    if(isDraw()){ handleDraw(); return; }
+  }
+  current = player;
+  startTimer();
+}
+
+// -------- Improved AI for all board sizes ---------
+function findMove() {
+  const empties = board.map((v, i) => v === '' ? i : null).filter(v => v !== null);
+  if (empties.length === 0) return -1;
+  // Try to win
+  for (const i of empties) {
+    board[i] = ai;
+    if (checkWin(ai)) { board[i] = ''; return i; }
+    board[i] = '';
+  }
+  // Block player win
+  for (const i of empties) {
+    board[i] = player;
+    if (checkWin(player)) { board[i] = ''; return i; }
+    board[i] = '';
+  }
+  // Heuristic: extend/combat lines
+  let bestScore = -Infinity;
+  let bestMove = empties[0];
+  for (const i of empties) {
+    let score = 0;
+    board[i] = ai;
+    score += countLines(ai, 2);
+    board[i] = player;
+    score -= countLines(player, 2);
+    board[i] = '';
+    if (score > bestScore) {
+      bestScore = score;
+      bestMove = i;
+    }
+  }
+  const randomChance = Math.max(0.55 - (level - 1) * 0.07, 0.08);
+  if (Math.random() < randomChance && empties.length > 1) {
+    return empties[Math.floor(Math.random() * empties.length)];
+  }
+  return bestMove;
+}
+function countLines(sym, count = 2) {
+  let lines = 0;
+  // Rows
+  for (let r = 0; r < size; r++) {
+    let inLine = 0, empty = 0;
+    for (let c = 0; c < size; c++) {
+      if (board[r * size + c] === sym) inLine++;
+      else if (board[r * size + c] === '') empty++;
+    }
+    if (inLine === count && empty === size - count) lines++;
+  }
+  // Columns
+  for (let c = 0; c < size; c++) {
+    let inLine = 0, empty = 0;
+    for (let r = 0; r < size; r++) {
+      if (board[r * size + c] === sym) inLine++;
+      else if (board[r * size + c] === '') empty++;
+    }
+    if (inLine === count && empty === size - count) lines++;
+  }
+  // Diagonal TL-BR
+  let inLine = 0, empty = 0;
+  for (let i = 0; i < size; i++) {
+    if (board[i * size + i] === sym) inLine++;
+    else if (board[i * size + i] === '') empty++;
+  }
+  if (inLine === count && empty === size - count) lines++;
+  // Diagonal TR-BL
+  inLine = 0; empty = 0;
+  for (let i = 0; i < size; i++) {
+    if (board[i * size + (size - 1 - i)] === sym) inLine++;
+    else if (board[i * size + (size - 1 - i)] === '') empty++;
+  }
+  if (inLine === count && empty === size - count) lines++;
+  return lines;
+}
+// ---------------------------------------------------
+
+function renderBoard(){
+  const cells = boardEl.children;
+  Array.from(cells).forEach((c,i)=>{
+    c.textContent = board[i];
+  });
+  updateStatus();
+}
+function checkWin(sym){
+  // rows
+  for(let r=0;r<size;r++){
+    const start = r*size;
+    let ok=true;
+    for(let j=0;j<size;j++){ if(board[start+j]!==sym){ ok=false; break; } }
+    if(ok) return true;
+  }
+  // cols
+  for(let c=0;c<size;c++){
+    let ok=true;
+    for(let r=0;r<size;r++){ if(board[r*size+c]!==sym){ ok=false; break; } }
+    if(ok) return true;
+  }
+  // diag1
+  let ok1=true, ok2=true;
+  for(let i=0;i<size;i++){
+    if(board[i*size+i]!==sym) ok1=false;
+    if(board[i*size + (size-1-i)]!==sym) ok2=false;
+  }
+  if(ok1||ok2) return true;
+  return false;
+}
+function isDraw(){ return board.every(v=>v!==''); }
+function handleWin(text){
+  stopTimer();
+  sndWin.play().catch(()=>{});
+  if(text.includes('You')){ playerScore++; level = Math.min(level+1, 12); challenges.winStreak++; }
+  else { aiScore++; challenges.winStreak = 0; }
+  challenges.draws = (text.includes('You')? challenges.draws : challenges.draws);
+  updateMetaDisplays();
+  confettiBurst();
+  document.getElementById('endText').textContent = text;
+  document.getElementById('endMessage').textContent = (text.includes('You'))? "🎉 You beat the AI!" : "AI wins. Try again!";
+  size = 3;
+  playerScoreEl.textContent = playerScore;
+  aiScoreEl.textContent = aiScore;
+  showPage('end');
+}
+function handleDraw(){
+  stopTimer();
+  challenges.draws++;
+  challenges.winStreak = 0;
+  updateMetaDisplays();
+  size = size + 1;
+  document.getElementById('endText').textContent = 'Draw!';
+  document.getElementById('endMessage').textContent = `It's a draw — board will expand to ${size} × ${size}.`;
+  confettiBurst(0);
+  showPage('end');
+}
+document.getElementById('playAgainBtn').addEventListener('click', ()=>{
+  clearConfetti();
+  resetRoundTo(size);
+  showPage('game');
+});
+document.getElementById('homeBtn').addEventListener('click', ()=>{
+  clearConfetti();
+  showPage('intro');
+  music.pause();
+});
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  resetRoundTo(size);
+});
+document.getElementById('resetScoreBtn').addEventListener('click', ()=>{
+  playerScore=0; aiScore=0; level=1; challenges={winStreak:0, draws:0}; updateMetaDisplays();
+});
+document.getElementById('swapBtn').addEventListener('click', ()=>{
+  if(player==='X'){ player='O'; ai='X'; document.getElementById('swapBtn').textContent='Play as X'; }
+  else { player='X'; ai='O'; document.getElementById('swapBtn').textContent='Play as O'; }
+  resetRoundTo(size);
+});
+function updateStatus(){
+  statusText.textContent = (current===player)? `Your turn — you are ${player}` : `AI is thinking...`;
+  aiMsgEl.textContent = randomAIMessage();
+}
+function randomAIMessage(){
+  const arr = ["You can’t beat me 😜","Hmm… interesting move","I will try harder","Is that all you got?"];
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+// ---------- Confetti ----------
+let confettiParticles = [];
+function confettiBurst(kind=1){
+  clearConfetti();
+  const count = (kind===1)? 180 : 60;
+  confettiParticles = [];
+  for(let i=0;i<count;i++){
+    confettiParticles.push({
+      x: Math.random()*confCanvas.width,
+      y: Math.random()*confCanvas.height - confCanvas.height*0.3,
+      vx: (Math.random()-0.5)*6,
+      vy: Math.random()*6 + 2,
+      r: Math.random()*4 + 1,
+      c: `hsl(${Math.random()*360},100%,50%)`,
+      rot: Math.random()*360,
+      rotSpeed: (Math.random()-0.5)*10
+    });
+  }
+  confettiAnim = requestAnimationFrame(confettiStep);
+  setTimeout(()=>clearConfetti(), 2400);
+}
+function confettiStep(){
+  confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+  for(const p of confettiParticles){
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.12;
+    p.rot += p.rotSpeed;
+    confCtx.save();
+    confCtx.translate(p.x,p.y);
+    confCtx.rotate(p.rot * Math.PI / 180);
+    confCtx.fillStyle = p.c;
+    confCtx.fillRect(-p.r, -p.r, p.r*2, p.r*2);
+    confCtx.restore();
+  }
+  confettiAnim = requestAnimationFrame(confettiStep);
+}
+function clearConfetti(){
+  if(confettiAnim) cancelAnimationFrame(confettiAnim);
+  confettiAnim = null;
+  confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+  confettiParticles = [];
+}
+function resetAll(){
+  playerScore = 0; aiScore = 0; level = 1; challenges = {winStreak:0, draws:0};
+  updateMetaDisplays();
+}
+resetAll();
+updateMetaDisplays();
+document.getElementById('howBtn').addEventListener('click', ()=>{
+  alert("Rules: place X or O to make a full row/column/diagonal. Draw expands the board. Timer: make move in time or AI will move.");
+});
+resetRoundTo(parseInt(startSizeSelect.value,10) || 3);
+muted = false;
+updateMusic();
+window.addEventListener('click', ()=>{ music.play().catch(()=>{}); }, {once:true});
+</script>
+</body>
+</html>
